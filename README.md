@@ -64,4 +64,4 @@ A reusable starter template for building automated, contributor-friendly issue c
 
 ## License
 
-No license file is included in this repository yet.
+MIT. See [LICENSE](LICENSE).
