@@ -1,59 +1,67 @@
 # issue-generator
 
-Reusable GitHub Action that opens **contributor-friendly** issues with Gemini.
+A reusable starter template for building automated, contributor-friendly issue creation for GitHub repositories using GitHub Actions and the Gemini API.
 
-## Use from another repo
+## Features
 
-Add `.github/workflows/issues.yml`:
+- Reusable workflow (`workflow_call`) that opens `good first issue` issues with Gemini
+- Configurable focus area (`context`), issue count (`issue_count`, clamped to 1 to 5) and Gemini model (`model`)
+- Skips titles that match or closely overlap existing open issues
+- Only applies labels from a fixed allowlist
+- Retries Gemini requests on 429 and 5xx responses
+- Needs no more than `issues: write` access
 
-```yaml
-name: Issue Generator
+## Tech Stack
 
-on:
-  schedule:
-    - cron: '0 9 * * 1'
-  workflow_dispatch:
-    inputs:
-      context:
-        description: Area to generate issues for
-        required: true
-        default: general codebase improvements
-      issue_count:
-        description: Number of issues (1-5)
-        required: true
-        default: '3'
+- **Language:** YAML and JavaScript (inside `actions/github-script`)
+- **Framework:** GitHub Actions reusable workflows
+- **Libraries:** `@google/generative-ai`, `actions/checkout`, `actions/setup-node`, `actions/github-script`
 
-permissions:
-  contents: read
-  issues: write
+## Getting Started
 
-jobs:
-  generate:
-    uses: aprameyak/issue-generator/.github/workflows/generate.yml@main
-    with:
-      context: ${{ github.event.inputs.context || 'general codebase improvements' }}
-      issue_count: ${{ github.event.inputs.issue_count || '3' }}
-    secrets:
-      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-```
+1. Click **Use this template** to create a new repository, or call the workflow directly from `aprameyak/issue-generator`.
+2. There are no dependencies to install. The workflow installs what it needs on the runner.
+3. Add your Gemini API key as a repository secret:
 
-Then set the secret:
+   ```sh
+   gh secret set GEMINI_API_KEY -R <owner>/<repo>
+   ```
 
-```bash
-gh secret set GEMINI_API_KEY -R <owner>/<repo>
-```
+4. In the repository that should receive issues, add `.github/workflows/issues.yml` to start the generator on a schedule or by hand:
 
-## Inputs
+   ```yaml
+   name: Issue Generator
 
-| Input | Default | Notes |
-| --- | --- | --- |
-| `context` | general codebase improvements | Focus area |
-| `issue_count` | `3` | Clamped to 1–5 |
-| `model` | `gemini-3.5-flash-lite` | Gemini model id |
+   on:
+     schedule:
+       - cron: '0 9 * * 1'
+     workflow_dispatch:
+       inputs:
+         context:
+           description: Area to generate issues for
+           required: true
+           default: general codebase improvements
+         issue_count:
+           description: Number of issues (1-5)
+           required: true
+           default: '3'
 
-## Safety
+   permissions:
+     contents: read
+     issues: write
 
-- Skips titles that match or closely overlap open issues
-- Only allows a fixed label allowlist
-- Retries Gemini on 429 / 5xx
-- Does not require write access beyond `issues: write`
+   jobs:
+     generate:
+       uses: <owner>/issue-generator/.github/workflows/generate.yml@main
+       with:
+         context: ${{ github.event.inputs.context || 'general codebase improvements' }}
+         issue_count: ${{ github.event.inputs.issue_count || '3' }}
+       secrets:
+         GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+   ```
+
+   Replace `<owner>` with the account that holds your copy of this repository. The optional `model` input defaults to `gemini-3.5-flash-lite`.
+
+## License
+
+No license file is included in this repository yet.
