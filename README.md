@@ -1,6 +1,6 @@
 # issue-generator
 
-A reusable starter template for building automated, contributor-friendly issue creation for GitHub repositories using GitHub Actions and the Gemini API.
+A reusable starter template for building automated, contributor-friendly issue creation for GitHub repositories using GitHub Actions
 
 ## Features
 
@@ -60,7 +60,7 @@ A reusable starter template for building automated, contributor-friendly issue c
          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
    ```
 
-   Replace `<owner>` with the account that holds your copy of this repository. The optional `model` input defaults to `gemini-3.5-flash-lite`.
+   Replace `<owner>` with the account that holds your copy of this repository. 
 
 ## License
 
