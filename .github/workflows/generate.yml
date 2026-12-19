@@ -127,7 +127,7 @@ jobs:
               : '(none)';
 
             const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-            const model = genAI.getGenerativeModel({ model: modelId });
+            const model = genAI.getGenerativeModel({ model: modelId, generationConfig: { responseMimeType: 'application/json' } });
 
             const prompt = `
             You are a senior software engineer creating GitHub issues to attract new open-source contributors.
