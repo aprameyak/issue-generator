@@ -182,30 +182,27 @@ jobs:
               return /fetch failed|ECONNRESET|ETIMEDOUT|socket|503|429/i.test(msg);
             };
             const maxAttempts = 6;
-            let result;
+            let parsed;
             for (let attempt = 1; ; attempt++) {
+              let rawText;
               try {
-                result = await model.generateContent(prompt);
+                const result = await model.generateContent(prompt);
+                rawText = result.response.text().trim();
+                const cleaned = rawText.replace(/^```(?:json)?\n?/, '').replace(/\n?```$/, '').trim();
+                parsed = JSON.parse(cleaned);
                 break;
               } catch (e) {
-                if (!retryable(e) || attempt === maxAttempts) {
-                  core.setFailed(`Gemini request failed after ${attempt} attempt(s): ${e.message}`);
+                const badJson = e instanceof SyntaxError;
+                if ((!badJson && !retryable(e)) || attempt === maxAttempts) {
+                  core.setFailed(badJson
+                    ? `Failed to parse Gemini response: ${rawText.slice(0, 800)}`
+                    : `Gemini request failed after ${attempt} attempt(s): ${e.message}`);
                   return;
                 }
                 const delay = Math.min(5000 * 2 ** (attempt - 1), 60000);
-                console.log(`Gemini error (${e.status || 'network'}), retrying in ${delay / 1000}s (attempt ${attempt}/${maxAttempts})`);
+                console.log(`Gemini error (${badJson ? 'bad JSON' : e.status || 'network'}), retrying in ${delay / 1000}s (attempt ${attempt}/${maxAttempts})`);
                 await new Promise((resolve) => setTimeout(resolve, delay));
               }
-            }
-
-            const rawText = result.response.text().trim();
-            let parsed;
-            try {
-              const cleaned = rawText.replace(/^```(?:json)?\n?/, '').replace(/\n?```$/, '').trim();
-              parsed = JSON.parse(cleaned);
-            } catch (e) {
-              core.setFailed(`Failed to parse Gemini response: ${rawText.slice(0, 800)}`);
-              return;
             }
 
             if (!parsed.issues || !Array.isArray(parsed.issues)) {
