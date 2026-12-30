@@ -184,18 +184,26 @@ jobs:
             const maxAttempts = 6;
             let parsed;
             for (let attempt = 1; ; attempt++) {
-              let rawText;
               try {
                 const result = await model.generateContent(prompt);
-                rawText = result.response.text().trim();
+                const rawText = result.response.text().trim();
                 const cleaned = rawText.replace(/^```(?:json)?\n?/, '').replace(/\n?```$/, '').trim();
-                parsed = JSON.parse(cleaned);
+                const data = JSON.parse(cleaned);
+                const issues = Array.isArray(data) ? data : data?.issues;
+                if (!Array.isArray(issues) || !issues.length || !issues.every(issue =>
+                  typeof issue?.title === 'string' && issue.title.trim() &&
+                  typeof issue.body === 'string' && issue.body.trim() &&
+                  (issue.labels == null || Array.isArray(issue.labels))
+                )) {
+                  throw new SyntaxError('Invalid issue list');
+                }
+                parsed = { issues };
                 break;
               } catch (e) {
                 const badJson = e instanceof SyntaxError;
                 if ((!badJson && !retryable(e)) || attempt === maxAttempts) {
                   core.setFailed(badJson
-                    ? `Failed to parse Gemini response: ${rawText.slice(0, 800)}`
+                    ? `Invalid Gemini issue list after ${attempt} attempts`
                     : `Gemini request failed after ${attempt} attempt(s): ${e.message}`);
                   return;
                 }
@@ -203,11 +211,6 @@ jobs:
                 console.log(`Gemini error (${badJson ? 'bad JSON' : e.status || 'network'}), retrying in ${delay / 1000}s (attempt ${attempt}/${maxAttempts})`);
                 await new Promise((resolve) => setTimeout(resolve, delay));
               }
-            }
-
-            if (!parsed.issues || !Array.isArray(parsed.issues)) {
-              core.setFailed('Gemini response missing issues array');
-              return;
             }
 
             const validLabels = new Set([
